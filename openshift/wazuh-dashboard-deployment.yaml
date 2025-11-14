@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wazuh-dashboard
+  namespace: wazuh
+  labels:
+    app: wazuh-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wazuh-dashboard
+  template:
+    metadata:
+      labels:
+        app: wazuh-dashboard
+    spec:
+      serviceAccountName: wazuh
+      containers:
+        - name: dashboard
+          image: wazuh/wazuh-dashboard:4.7.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: WAZUH_API_URL
+              value: https://wazuh-manager:55000
+            - name: DASHBOARD_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh-auth
+                  key: username
+            - name: DASHBOARD_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh-auth
+                  key: password
+          ports:
+            - containerPort: 5601
+              name: https
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5601
+              scheme: HTTPS
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5601
+              scheme: HTTPS
+            initialDelaySeconds: 60
+            periodSeconds: 30

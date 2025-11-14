@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wazuh-manager-config
+  namespace: wazuh
+data:
+  ossec.conf: |
+    <ossec_config>
+      <global>
+        <jsonout_output>yes</jsonout_output>
+        <alerts_log>yes</alerts_log>
+        <logall>no</logall>
+        <log_format>json</log_format>
+      </global>
+      <alerts>
+        <log_alert_level>3</log_alert_level>
+      </alerts>
+      <remote>
+        <connection>
+          <type>secure</type>
+        </connection>
+      </remote>
+      <cluster>
+        <name>wazuh</name>
+        <node_name>wazuh-manager</node_name>
+        <node_type>master</node_type>
+        <key>WazuhClusterPassword</key>
+      </cluster>
+    </ossec_config>

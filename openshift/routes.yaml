@@ -1,0 +1,13 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: wazuh-dashboard
+  namespace: wazuh
+spec:
+  to:
+    kind: Service
+    name: wazuh-dashboard
+  tls:
+    termination: passthrough
+  port:
+    targetPort: https

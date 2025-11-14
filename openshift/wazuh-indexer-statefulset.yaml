@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: wazuh-indexer
+  namespace: wazuh
+  labels:
+    app: wazuh-indexer
+spec:
+  serviceName: wazuh-indexer
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wazuh-indexer
+  template:
+    metadata:
+      labels:
+        app: wazuh-indexer
+    spec:
+      serviceAccountName: wazuh
+      containers:
+        - name: indexer
+          image: wazuh/wazuh-indexer:4.7.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: OPENSEARCH_JAVA_OPTS
+              value: "-Xms1024m -Xmx1024m"
+            - name: DISABLE_SECURITY_PLUGIN
+              value: "false"
+            - name: SECURITY_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh-auth
+                  key: username
+            - name: SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh-auth
+                  key: password
+          ports:
+            - containerPort: 9200
+              name: https
+            - containerPort: 9600
+              name: metrics
+          volumeMounts:
+            - name: wazuh-indexer-data
+              mountPath: /usr/share/opensearch/data
+  volumeClaimTemplates:
+    - metadata:
+        name: wazuh-indexer-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 50Gi
