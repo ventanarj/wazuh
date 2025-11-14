@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: wazuh-manager
+  namespace: wazuh
+  labels:
+    app: wazuh-manager
+spec:
+  serviceName: wazuh-manager
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wazuh-manager
+  template:
+    metadata:
+      labels:
+        app: wazuh-manager
+    spec:
+      serviceAccountName: wazuh
+      containers:
+        - name: manager
+          image: wazuh/wazuh-manager:4.7.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 1514
+              name: tcp
+              protocol: TCP
+            - containerPort: 1515
+              name: cluster
+              protocol: TCP
+            - containerPort: 55000
+              name: api
+              protocol: TCP
+          env:
+            - name: INDEXER_URL
+              value: https://wazuh-indexer:9200
+            - name: INDEXER_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh-auth
+                  key: username
+            - name: INDEXER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh-auth
+                  key: password
+            - name: CLUSTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh-auth
+                  key: cluster_key
+          volumeMounts:
+            - name: wazuh-manager-data
+              mountPath: /var/ossec/data
+            - name: ossec-config
+              mountPath: /var/ossec/etc/ossec.conf
+              subPath: ossec.conf
+          readinessProbe:
+            tcpSocket:
+              port: api
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: api
+            initialDelaySeconds: 120
+            periodSeconds: 30
+      volumes:
+        - name: ossec-config
+          configMap:
+            name: wazuh-manager-config
+  volumeClaimTemplates:
+    - metadata:
+        name: wazuh-manager-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 10Gi
